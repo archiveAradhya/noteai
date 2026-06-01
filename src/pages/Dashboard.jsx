@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { LoaderCircle, WandSparkles } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import FeatureRail from '../components/FeatureRail'
 import GeneratorPanel from '../components/GeneratorPanel'
@@ -8,6 +8,7 @@ import LoadingPulse from '../components/LoadingPulse'
 import OutputSection from '../components/OutputSection'
 import RightPanel from '../components/RightPanel'
 import { useLocalStorage } from '../hooks/useLocalStorage'
+import { useToast } from '../hooks/useToast'
 import {
   createStarterNotes,
   defaultLecture,
@@ -25,6 +26,27 @@ function downloadFile(fileName, content, type = 'text/markdown') {
   URL.revokeObjectURL(url)
 }
 
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text)
+    return
+  }
+
+  const textArea = document.createElement('textarea')
+  textArea.value = text
+  textArea.setAttribute('readonly', '')
+  textArea.style.position = 'fixed'
+  textArea.style.left = '-9999px'
+  document.body.appendChild(textArea)
+  textArea.select()
+  const didCopy = document.execCommand('copy')
+  document.body.removeChild(textArea)
+
+  if (!didCopy) {
+    throw new Error('Copy command failed')
+  }
+}
+
 export default function Dashboard() {
   const { searchQuery } = useOutletContext()
   const [notes, setNotes] = useLocalStorage('noteai-history', createStarterNotes)
@@ -34,9 +56,18 @@ export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(false)
   const [voiceActive, setVoiceActive] = useState(false)
   const [copied, setCopied] = useState(false)
-  const currentNote = notes[0]
+  const { showToast } = useToast()
+  const safeNotes = useMemo(() => (Array.isArray(notes) ? notes : []), [notes])
+  const currentNote = safeNotes[0]
 
-  const recentNotes = useMemo(() => notes.slice(0, 8), [notes])
+  const recentNotes = useMemo(() => safeNotes.slice(0, 8), [safeNotes])
+
+  useEffect(() => {
+    if (!Array.isArray(notes)) {
+      setNotes(createStarterNotes())
+      showToast('Recovered note history storage.', 'info')
+    }
+  }, [notes, setNotes, showToast])
 
   async function handleGenerate() {
     if (isLoading) return
@@ -50,43 +81,54 @@ export default function Dashboard() {
       sourceName: fileName || 'Typed lecture notes',
     }
 
-    try {
-      const response = await fetch('/api/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
-
-      if (!response.ok) throw new Error('Generation route unavailable')
-
-      const data = await response.json()
-      const nextNote = data.note || generateAiNotes(payload)
-      setNotes((current) => [nextNote, ...current].slice(0, 20))
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 900))
-      const nextNote = generateAiNotes(payload)
-      setNotes((current) => [nextNote, ...current].slice(0, 20))
-    } finally {
-      setIsLoading(false)
-    }
+    await new Promise((resolve) => window.setTimeout(resolve, 650))
+    const nextNote = generateAiNotes(payload)
+    setNotes((current) => [nextNote, ...(Array.isArray(current) ? current : [])].slice(0, 20))
+    showToast(`${mode} generated and saved to history.`, 'success')
+    setIsLoading(false)
   }
 
   async function handleCopy() {
-    if (!currentNote) return
+    if (!currentNote) {
+      showToast('Generate notes before copying.', 'error')
+      return
+    }
+
     const markdown = formatNoteAsMarkdown(currentNote)
-    await navigator.clipboard.writeText(markdown)
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 1400)
+
+    try {
+      await copyTextToClipboard(markdown)
+      setCopied(true)
+      showToast('Generated notes copied to clipboard.', 'success')
+      window.setTimeout(() => setCopied(false), 1400)
+    } catch {
+      showToast('Copy failed. Try selecting the note text manually.', 'error')
+    }
   }
 
   function handleExportMarkdown() {
-    if (!currentNote) return
+    if (!currentNote) {
+      showToast('Generate notes before exporting.', 'error')
+      return
+    }
+
     downloadFile(`${currentNote.title.replace(/\s+/g, '-').toLowerCase()}.md`, formatNoteAsMarkdown(currentNote))
+    showToast('Markdown export downloaded.', 'success')
   }
 
   function handleExportPDF() {
-    if (!currentNote) return
+    if (!currentNote) {
+      showToast('Generate notes before exporting.', 'error')
+      return
+    }
+
+    showToast('Opening print dialog for PDF export.', 'info')
     window.print()
+  }
+
+  function handleModeChange(nextMode) {
+    setMode(nextMode)
+    showToast(`${nextMode} selected.`, 'info')
   }
 
   return (
@@ -130,7 +172,7 @@ export default function Dashboard() {
 
       <RightPanel
         mode={mode}
-        setMode={setMode}
+        setMode={handleModeChange}
         currentNote={currentNote}
         recentNotes={recentNotes}
         searchQuery={searchQuery}

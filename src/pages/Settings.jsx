@@ -1,5 +1,6 @@
 import { Database, KeyRound, Moon, ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import { useLocalStorage } from '../hooks/useLocalStorage'
+import { useToast } from '../hooks/useToast'
 import { createStarterNotes } from '../utils/aiGenerator'
 
 const settings = [
@@ -11,6 +12,8 @@ const settings = [
 
 export default function Settings() {
   const [notes] = useLocalStorage('noteai-history', createStarterNotes)
+  const { showToast } = useToast()
+  const safeNotes = Array.isArray(notes) ? notes : []
 
   return (
     <div className="space-y-6">
@@ -46,9 +49,10 @@ export default function Settings() {
       <section className="premium-card rounded-xl p-5">
         <h2 className="text-lg font-semibold text-white">History</h2>
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm leading-6 text-slate-400">{notes.length} generated notes are saved in localStorage.</p>
+          <p className="text-sm leading-6 text-slate-400">{safeNotes.length} generated notes are saved in localStorage.</p>
           <button
             type="button"
+            onClick={() => showToast('History retention is enabled in localStorage.', 'success')}
             className="min-h-11 rounded-xl border border-white/10 bg-white/[0.045] px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/[0.08]"
           >
             Keep History

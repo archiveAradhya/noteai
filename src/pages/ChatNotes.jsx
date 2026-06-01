@@ -6,7 +6,8 @@ import { createStarterNotes } from '../utils/aiGenerator'
 
 export default function ChatNotes() {
   const [notes] = useLocalStorage('noteai-history', createStarterNotes)
-  const latestNote = notes[0]
+  const safeNotes = Array.isArray(notes) ? notes : []
+  const latestNote = safeNotes[0]
   const [messages, setMessages] = useState([
     {
       role: 'assistant',

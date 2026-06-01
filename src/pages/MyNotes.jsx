@@ -8,12 +8,13 @@ import { createStarterNotes, formatDate } from '../utils/aiGenerator'
 export default function MyNotes() {
   const { searchQuery } = useOutletContext()
   const [notes] = useLocalStorage('noteai-history', createStarterNotes)
+  const safeNotes = useMemo(() => (Array.isArray(notes) ? notes : []), [notes])
 
   const filteredNotes = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
-    if (!query) return notes
-    return notes.filter((note) => `${note.title} ${note.source} ${note.mode}`.toLowerCase().includes(query))
-  }, [notes, searchQuery])
+    if (!query) return safeNotes
+    return safeNotes.filter((note) => `${note.title} ${note.source} ${note.mode}`.toLowerCase().includes(query))
+  }, [safeNotes, searchQuery])
 
   return (
     <div className="space-y-6">

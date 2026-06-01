@@ -35,9 +35,11 @@ noteai/
 │   │   ├── OutputSection.jsx
 │   │   ├── RightPanel.jsx
 │   │   ├── Sidebar.jsx
+│   │   ├── ToastProvider.jsx
 │   │   └── Topbar.jsx
 │   ├── hooks/
-│   │   └── useLocalStorage.js
+│   │   ├── useLocalStorage.js
+│   │   └── useToast.js
 │   ├── layouts/
 │   │   └── AppShell.jsx
 │   ├── pages/

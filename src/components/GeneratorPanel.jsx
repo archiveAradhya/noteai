@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion'
 import { FileText, LoaderCircle, Mic2, Sparkles, UploadCloud, WandSparkles } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useToast } from '../hooks/useToast'
+import { defaultLecture } from '../utils/aiGenerator'
 
 export default function GeneratorPanel({
   input,
@@ -14,15 +16,42 @@ export default function GeneratorPanel({
 }) {
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef(null)
+  const { showToast } = useToast()
 
-  function handleFile(file) {
+  async function handleFile(file) {
     if (!file) return
+
     setFileName(file.name)
-    setInput((current) =>
-      current.trim()
-        ? current
-        : `Uploaded source: ${file.name}\n\nAdd lecture notes here or generate from the uploaded PDF context.`,
-    )
+
+    const isReadableText =
+      file.type.startsWith('text/') ||
+      file.name.toLowerCase().endsWith('.txt') ||
+      file.name.toLowerCase().endsWith('.md')
+
+    try {
+      if (isReadableText) {
+        const text = await file.text()
+        const nextText = text.trim()
+
+        if (nextText) {
+          setInput(nextText)
+          showToast(`Loaded text from ${file.name}.`, 'success')
+          return
+        }
+      }
+
+      setInput((current) => {
+        const currentText = current.trim()
+        const shouldReplace = !currentText || currentText === defaultLecture
+        const attachmentText = `Uploaded source: ${file.name}\n\nGenerate structured notes from this uploaded source. Add or paste any lecture details here for more specific results.`
+
+        return shouldReplace ? attachmentText : `${current}\n\nAttached source: ${file.name}`
+      })
+
+      showToast(`${file.name} attached as a note source.`, 'success')
+    } catch {
+      showToast('Could not read that file, but it was attached as a source.', 'error')
+    }
   }
 
   return (
@@ -58,9 +87,16 @@ export default function GeneratorPanel({
         </label>
 
         <div className="grid min-w-0 gap-4">
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                fileInputRef.current?.click()
+              }
+            }}
             onDragEnter={(event) => {
               event.preventDefault()
               setIsDragging(true)
@@ -70,7 +106,7 @@ export default function GeneratorPanel({
             onDrop={(event) => {
               event.preventDefault()
               setIsDragging(false)
-              handleFile(event.dataTransfer.files?.[0])
+              void handleFile(event.dataTransfer.files?.[0])
             }}
             className={[
               'min-h-40 min-w-0 rounded-xl border border-dashed p-5 text-left transition',
@@ -83,7 +119,11 @@ export default function GeneratorPanel({
               ref={fileInputRef}
               type="file"
               accept="application/pdf,.pdf,.txt,.md"
-              onChange={(event) => handleFile(event.target.files?.[0])}
+              onClick={(event) => event.stopPropagation()}
+              onChange={(event) => {
+                void handleFile(event.target.files?.[0])
+                event.target.value = ''
+              }}
               className="hidden"
             />
             <div className="flex items-start gap-3">
@@ -103,7 +143,7 @@ export default function GeneratorPanel({
                 <span className="truncate">{fileName}</span>
               </div>
             ) : null}
-          </button>
+          </div>
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
             <motion.button
@@ -123,7 +163,13 @@ export default function GeneratorPanel({
 
             <button
               type="button"
-              onClick={() => setVoiceActive((current) => !current)}
+              onClick={() => {
+                setVoiceActive((current) => {
+                  const nextValue = !current
+                  showToast(nextValue ? 'Voice notes mode enabled.' : 'Voice notes mode paused.', 'info')
+                  return nextValue
+                })
+              }}
               className={[
                 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-medium transition',
                 voiceActive

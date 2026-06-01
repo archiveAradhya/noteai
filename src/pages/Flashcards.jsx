@@ -7,7 +7,8 @@ import { createStarterNotes } from '../utils/aiGenerator'
 export default function Flashcards() {
   const [notes] = useLocalStorage('noteai-history', createStarterNotes)
   const [flippedCards, setFlippedCards] = useState({})
-  const latestNote = notes[0]
+  const safeNotes = Array.isArray(notes) ? notes : []
+  const latestNote = safeNotes[0]
   const cards = latestNote?.sections.flashcards || []
 
   function toggleCard(index) {

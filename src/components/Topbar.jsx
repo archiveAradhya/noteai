@@ -1,6 +1,9 @@
 import { Bell, Menu, Search, Sparkles } from 'lucide-react'
+import { useToast } from '../hooks/useToast'
 
 export default function Topbar({ searchQuery, setSearchQuery, onMenuClick }) {
+  const { showToast } = useToast()
+
   return (
     <header className="sticky top-0 z-20 border-b border-white/10 bg-[#05070d]/[0.72] px-4 py-3 backdrop-blur-2xl sm:px-6 lg:px-8">
       <div className="mx-auto flex max-w-[1480px] items-center gap-3">
@@ -30,6 +33,7 @@ export default function Topbar({ searchQuery, setSearchQuery, onMenuClick }) {
 
         <button
           type="button"
+          onClick={() => showToast('No new notifications.', 'info')}
           className="relative hidden size-10 place-items-center rounded-lg border border-white/10 bg-white/[0.045] text-slate-300 transition hover:bg-white/[0.08] sm:grid"
           aria-label="Notifications"
         >
@@ -39,6 +43,7 @@ export default function Topbar({ searchQuery, setSearchQuery, onMenuClick }) {
 
         <button
           type="button"
+          onClick={() => showToast('Profile controls are ready for account settings.', 'info')}
           className="hidden size-10 items-center justify-center rounded-lg border border-white/10 bg-gradient-to-br from-slate-700 via-slate-900 to-indigo-950 text-sm font-semibold text-white shadow-[0_0_30px_rgba(99,102,241,0.18)] sm:flex"
           aria-label="Profile"
         >

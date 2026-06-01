@@ -2,12 +2,15 @@ import { motion } from 'framer-motion'
 import { CheckCircle2, FileQuestion, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useLocalStorage } from '../hooks/useLocalStorage'
+import { useToast } from '../hooks/useToast'
 import { createStarterNotes } from '../utils/aiGenerator'
 
 export default function QuizGenerator() {
   const [notes] = useLocalStorage('noteai-history', createStarterNotes)
   const [selectedAnswers, setSelectedAnswers] = useState({})
-  const latestNote = notes[0]
+  const { showToast } = useToast()
+  const safeNotes = Array.isArray(notes) ? notes : []
+  const latestNote = safeNotes[0]
   const mcqs = latestNote?.sections.mcqs || []
 
   return (
@@ -26,6 +29,7 @@ export default function QuizGenerator() {
           </div>
           <button
             type="button"
+            onClick={() => showToast('Exam prep is ready: review notes, cards, and MCQs from the dashboard.', 'success')}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-300 via-sky-300 to-emerald-300 px-4 py-2 text-sm font-semibold text-slate-950"
           >
             <Sparkles className="size-4" aria-hidden="true" />
@@ -61,7 +65,10 @@ export default function QuizGenerator() {
                     <button
                       key={option}
                       type="button"
-                      onClick={() => setSelectedAnswers((current) => ({ ...current, [index]: option }))}
+                      onClick={() => {
+                        setSelectedAnswers((current) => ({ ...current, [index]: option }))
+                        showToast(option === mcq.answer ? 'Correct answer.' : 'Answer saved. Check the highlighted correct option.', option === mcq.answer ? 'success' : 'info')
+                      }}
                       className={[
                         'flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm transition',
                         isCorrect
