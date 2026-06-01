@@ -1,6 +1,6 @@
 import cors from 'cors'
 import express from 'express'
-import { generateAiNotes } from '../src/utils/aiGenerator.js'
+import { emptyNotesMessage, generateAiNotes, hasUsableNotes } from '../src/utils/aiGenerator.js'
 
 const app = express()
 const port = process.env.PORT || 5174
@@ -16,6 +16,11 @@ app.post('/api/generate', async (request, response) => {
   const { input, mode, sourceName } = request.body || {}
 
   await new Promise((resolve) => setTimeout(resolve, 650))
+
+  if (!hasUsableNotes(input || '')) {
+    response.status(400).json({ error: emptyNotesMessage })
+    return
+  }
 
   response.json({
     note: generateAiNotes({ input, mode, sourceName }),

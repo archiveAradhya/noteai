@@ -9,22 +9,15 @@ import OutputSection from '../components/OutputSection'
 import RightPanel from '../components/RightPanel'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { useToast } from '../hooks/useToast'
+import { downloadNotePdf, downloadNoteText } from '../utils/downloads'
 import {
   createStarterNotes,
   defaultLecture,
+  emptyNotesMessage,
   formatNoteAsMarkdown,
   generateAiNotes,
+  hasUsableNotes,
 } from '../utils/aiGenerator'
-
-function downloadFile(fileName, content, type = 'text/markdown') {
-  const blob = new Blob([content], { type })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = fileName
-  anchor.click()
-  URL.revokeObjectURL(url)
-}
 
 async function copyTextToClipboard(text) {
   if (navigator.clipboard?.writeText) {
@@ -50,7 +43,7 @@ async function copyTextToClipboard(text) {
 export default function Dashboard() {
   const { searchQuery } = useOutletContext()
   const [notes, setNotes] = useLocalStorage('noteai-history', createStarterNotes)
-  const [input, setInput] = useState(defaultLecture)
+  const [input, setInput] = useLocalStorage('noteai-draft', defaultLecture)
   const [fileName, setFileName] = useState('')
   const [mode, setMode] = useState('Detailed Notes')
   const [isLoading, setIsLoading] = useState(false)
@@ -76,13 +69,25 @@ export default function Dashboard() {
     setCopied(false)
 
     const payload = {
-      input: input.trim() || defaultLecture,
+      input: input.trim(),
       mode,
       sourceName: fileName || 'Typed lecture notes',
     }
 
+    if (!hasUsableNotes(payload.input)) {
+      setIsLoading(false)
+      showToast(emptyNotesMessage, 'error')
+      return
+    }
+
     await new Promise((resolve) => window.setTimeout(resolve, 650))
     const nextNote = generateAiNotes(payload)
+    if (!nextNote) {
+      setIsLoading(false)
+      showToast(emptyNotesMessage, 'error')
+      return
+    }
+
     setNotes((current) => [nextNote, ...(Array.isArray(current) ? current : [])].slice(0, 20))
     showToast(`${mode} generated and saved to history.`, 'success')
     setIsLoading(false)
@@ -112,8 +117,8 @@ export default function Dashboard() {
       return
     }
 
-    downloadFile(`${currentNote.title.replace(/\s+/g, '-').toLowerCase()}.md`, formatNoteAsMarkdown(currentNote))
-    showToast('Markdown export downloaded.', 'success')
+    downloadNoteText(currentNote, 'noteai-summary.txt')
+    showToast('Notes downloaded as noteai-summary.txt.', 'success')
   }
 
   function handleExportPDF() {
@@ -122,8 +127,8 @@ export default function Dashboard() {
       return
     }
 
-    showToast('Opening print dialog for PDF export.', 'info')
-    window.print()
+    const didOpen = downloadNotePdf(currentNote)
+    showToast(didOpen ? 'Opening notes-only PDF print view.' : 'Popup blocked. Allow popups to export PDF.', didOpen ? 'info' : 'error')
   }
 
   function handleModeChange(nextMode) {

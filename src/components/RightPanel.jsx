@@ -18,7 +18,7 @@ export default function RightPanel({
   const filteredNotes = recentNotes.filter((note) => {
     const query = searchQuery.trim().toLowerCase()
     if (!query) return true
-    return `${note.title} ${note.source} ${note.mode}`.toLowerCase().includes(query)
+    return `${note.title || ''} ${note.source || ''} ${note.mode || ''}`.toLowerCase().includes(query)
   })
 
   return (
@@ -107,10 +107,10 @@ export default function RightPanel({
               transition={{ delay: index * 0.03 }}
               className="rounded-lg border border-white/10 bg-white/[0.035] p-3 transition hover:bg-white/[0.06]"
             >
-              <p className="truncate text-sm font-medium text-white">{note.title}</p>
+              <p className="truncate text-sm font-medium text-white">{note.title || 'Untitled notes'}</p>
               <div className="mt-2 flex items-center justify-between gap-3 text-xs text-slate-500">
-                <span className="truncate">{note.mode}</span>
-                <span>{formatDate(note.createdAt)}</span>
+                <span className="truncate">{note.mode || 'Detailed Notes'}</span>
+                <span>{note.createdAt ? formatDate(note.createdAt) : 'Saved'}</span>
               </div>
             </motion.div>
           ))}

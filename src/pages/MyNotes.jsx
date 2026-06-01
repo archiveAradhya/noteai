@@ -13,7 +13,7 @@ export default function MyNotes() {
   const filteredNotes = useMemo(() => {
     const query = searchQuery.trim().toLowerCase()
     if (!query) return safeNotes
-    return safeNotes.filter((note) => `${note.title} ${note.source} ${note.mode}`.toLowerCase().includes(query))
+    return safeNotes.filter((note) => `${note.title || ''} ${note.source || ''} ${note.mode || ''}`.toLowerCase().includes(query))
   }, [safeNotes, searchQuery])
 
   return (
@@ -34,53 +34,63 @@ export default function MyNotes() {
         </div>
       </section>
 
+      {filteredNotes.length === 0 ? (
+        <section className="premium-card rounded-xl p-6 text-sm leading-6 text-slate-400">
+          No saved notes yet. Paste or upload notes on the dashboard, then generate study material.
+        </section>
+      ) : null}
+
       <section className="grid gap-4 lg:grid-cols-2">
-        {filteredNotes.map((note, index) => (
-          <motion.article
-            key={note.id}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.04 }}
-            className="premium-card rounded-xl p-5"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex min-w-0 gap-3">
-                <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.05] text-indigo-200">
-                  <FileText className="size-5" aria-hidden="true" />
+        {filteredNotes.map((note, index) => {
+          const summary = note.sections?.summary?.[0] || note.rawText || 'Generated note'
+
+          return (
+            <motion.article
+              key={note.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.04 }}
+              className="premium-card rounded-xl p-5"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex min-w-0 gap-3">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.05] text-indigo-200">
+                    <FileText className="size-5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="truncate text-lg font-semibold text-white">{note.title || 'Untitled notes'}</h2>
+                    <p className="mt-1 text-sm text-slate-500">{note.source || 'Lecture input'}</p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h2 className="truncate text-lg font-semibold text-white">{note.title}</h2>
-                  <p className="mt-1 text-sm text-slate-500">{note.source}</p>
+                <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-slate-400">
+                  {note.mode || 'Detailed Notes'}
+                </span>
+              </div>
+
+              <p className="mt-5 line-clamp-3 text-sm leading-6 text-slate-400">{summary}</p>
+
+              <div className="mt-5 grid grid-cols-3 gap-2 text-center text-xs text-slate-500">
+                <div className="rounded-lg border border-white/10 bg-white/[0.035] px-2 py-3">
+                  <p className="text-white">{note.stats?.readingTime || '5 min'}</p>
+                  Read
+                </div>
+                <div className="rounded-lg border border-white/10 bg-white/[0.035] px-2 py-3">
+                  <p className="text-white">{note.stats?.flashcards || 0}</p>
+                  Cards
+                </div>
+                <div className="rounded-lg border border-white/10 bg-white/[0.035] px-2 py-3">
+                  <p className="text-white">{note.stats?.confidence || 'Ready'}</p>
+                  Score
                 </div>
               </div>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-slate-400">
-                {note.mode}
-              </span>
-            </div>
 
-            <p className="mt-5 line-clamp-3 text-sm leading-6 text-slate-400">{note.sections.summary[0]}</p>
-
-            <div className="mt-5 grid grid-cols-3 gap-2 text-center text-xs text-slate-500">
-              <div className="rounded-lg border border-white/10 bg-white/[0.035] px-2 py-3">
-                <p className="text-white">{note.stats.readingTime}</p>
-                Read
+              <div className="mt-5 flex items-center gap-2 text-xs text-slate-500">
+                <Sparkles className="size-3.5 text-sky-200" aria-hidden="true" />
+                {note.createdAt ? formatDate(note.createdAt) : 'Saved locally'}
               </div>
-              <div className="rounded-lg border border-white/10 bg-white/[0.035] px-2 py-3">
-                <p className="text-white">{note.stats.flashcards}</p>
-                Cards
-              </div>
-              <div className="rounded-lg border border-white/10 bg-white/[0.035] px-2 py-3">
-                <p className="text-white">{note.stats.confidence}</p>
-                Score
-              </div>
-            </div>
-
-            <div className="mt-5 flex items-center gap-2 text-xs text-slate-500">
-              <Sparkles className="size-3.5 text-sky-200" aria-hidden="true" />
-              {formatDate(note.createdAt)}
-            </div>
-          </motion.article>
-        ))}
+            </motion.article>
+          )
+        })}
       </section>
     </div>
   )

@@ -1,4 +1,4 @@
-import { generateAiNotes } from '../src/utils/aiGenerator.js'
+import { emptyNotesMessage, generateAiNotes, hasUsableNotes } from '../src/utils/aiGenerator.js'
 
 function parseBody(body) {
   if (!body) return {}
@@ -20,6 +20,11 @@ export default function handler(request, response) {
   }
 
   const { input, mode, sourceName } = parseBody(request.body)
+  if (!hasUsableNotes(input || '')) {
+    response.status(400).json({ error: emptyNotesMessage })
+    return
+  }
+
   response.status(200).json({
     note: generateAiNotes({ input, mode, sourceName }),
   })

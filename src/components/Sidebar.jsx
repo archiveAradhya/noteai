@@ -112,7 +112,7 @@ export default function Sidebar({ isOpen, isCollapsed = false, onClose, onToggle
   return (
     <>
       <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden border-r border-white/10 bg-[#070a12]/[0.92] px-4 py-5 backdrop-blur-xl transition-[width] duration-300 lg:block ${isCollapsed ? 'w-28' : 'w-72'}`}
+        className={`fixed inset-y-0 left-0 z-30 hidden border-r border-white/10 bg-[var(--sidebar-bg)] px-4 py-5 backdrop-blur-xl transition-[width] duration-300 lg:block ${isCollapsed ? 'w-28' : 'w-72'}`}
       >
         <SidebarContent
           isCollapsed={isCollapsed}
@@ -135,7 +135,7 @@ export default function Sidebar({ isOpen, isCollapsed = false, onClose, onToggle
               animate={{ x: 0 }}
               exit={{ x: -320 }}
               transition={{ type: 'spring', stiffness: 320, damping: 34 }}
-              className="fixed inset-y-0 left-0 z-50 w-[min(22rem,88vw)] border-r border-white/10 bg-[#070a12] px-4 py-5 shadow-2xl lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 w-[min(22rem,88vw)] border-r border-white/10 bg-[var(--drawer-bg)] px-4 py-5 shadow-2xl lg:hidden"
             >
               <SidebarContent onClose={onClose} onNavigate={onClose} />
             </motion.aside>

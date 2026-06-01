@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
-import { FileText, LoaderCircle, Mic2, Sparkles, UploadCloud, WandSparkles } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { FileText, LoaderCircle, Mic2, MicOff, Sparkles, UploadCloud, WandSparkles } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { speechRecognitionSupportMessage, useSpeechRecognition } from '../hooks/useSpeechRecognition'
 import { useToast } from '../hooks/useToast'
 import { defaultLecture } from '../utils/aiGenerator'
 
@@ -15,20 +16,48 @@ export default function GeneratorPanel({
   setVoiceActive,
 }) {
   const [isDragging, setIsDragging] = useState(false)
+  const [isReadingFile, setIsReadingFile] = useState(false)
   const fileInputRef = useRef(null)
   const { showToast } = useToast()
+  const { isListening, startListening, stopListening } = useSpeechRecognition({
+    onResult: (transcript) => {
+      setInput((current) => `${current.trim() ? `${current.trim()}\n\n` : ''}${transcript}`)
+      showToast('Voice transcript added to notes.', 'success')
+    },
+    onError: (message) => showToast(message, 'error'),
+  })
+
+  useEffect(() => {
+    setVoiceActive(isListening)
+  }, [isListening, setVoiceActive])
 
   async function handleFile(file) {
     if (!file) return
 
     setFileName(file.name)
+    setIsReadingFile(true)
 
     const isReadableText =
       file.type.startsWith('text/') ||
       file.name.toLowerCase().endsWith('.txt') ||
       file.name.toLowerCase().endsWith('.md')
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
 
     try {
+      if (isPdf) {
+        const { extractPdfText } = await import('../utils/pdfReader')
+        const extractedText = await extractPdfText(file)
+
+        if (!extractedText) {
+          showToast('Could not extract readable text from this PDF. It may be scanned, image-only, or locked.', 'error')
+          return
+        }
+
+        setInput(extractedText)
+        showToast(`Extracted ${extractedText.split(/\s+/).filter(Boolean).length} words from ${file.name}.`, 'success')
+        return
+      }
+
       if (isReadableText) {
         const text = await file.text()
         const nextText = text.trim()
@@ -50,7 +79,9 @@ export default function GeneratorPanel({
 
       showToast(`${file.name} attached as a note source.`, 'success')
     } catch {
-      showToast('Could not read that file, but it was attached as a source.', 'error')
+      showToast(isPdf ? 'Could not read this PDF. Try a text-based PDF or paste the notes manually.' : 'Could not read that file, but it was attached as a source.', 'error')
+    } finally {
+      setIsReadingFile(false)
     }
   }
 
@@ -133,14 +164,18 @@ export default function GeneratorPanel({
               <div>
                 <p className="font-medium text-white">Drop PDF lecture</p>
                 <p className="mt-2 text-sm leading-6 text-slate-500">
-                  {fileName || 'PDF, transcript, markdown, or text source'}
+                  {isReadingFile ? 'Reading file content...' : fileName || 'PDF, transcript, markdown, or text source'}
                 </p>
               </div>
             </div>
             {fileName ? (
               <div className="mt-5 flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-300">
-                <FileText className="size-4 text-indigo-200" aria-hidden="true" />
-                <span className="truncate">{fileName}</span>
+                {isReadingFile ? (
+                  <LoaderCircle className="size-4 animate-spin text-indigo-200" aria-hidden="true" />
+                ) : (
+                  <FileText className="size-4 text-indigo-200" aria-hidden="true" />
+                )}
+                <span className="truncate">{isReadingFile ? `Extracting text from ${fileName}` : fileName}</span>
               </div>
             ) : null}
           </div>
@@ -150,35 +185,44 @@ export default function GeneratorPanel({
               whileTap={{ scale: 0.98 }}
               type="button"
               onClick={onGenerate}
-              disabled={isLoading}
+              disabled={isLoading || isReadingFile}
               className="hidden min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-400 via-sky-300 to-emerald-300 px-5 py-3 text-sm font-semibold text-slate-950 shadow-[0_0_44px_rgba(99,102,241,0.24)] transition hover:brightness-110 disabled:opacity-70 md:inline-flex"
             >
-              {isLoading ? (
+              {isLoading || isReadingFile ? (
                 <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
               ) : (
                 <WandSparkles className="size-4" aria-hidden="true" />
               )}
-              Generate Notes
+              {isReadingFile ? 'Reading PDF' : 'Generate Notes'}
             </motion.button>
 
             <button
               type="button"
               onClick={() => {
-                setVoiceActive((current) => {
-                  const nextValue = !current
-                  showToast(nextValue ? 'Voice notes mode enabled.' : 'Voice notes mode paused.', 'info')
-                  return nextValue
-                })
+                if (isListening) {
+                  stopListening()
+                  showToast('Voice notes stopped.', 'info')
+                  return
+                }
+
+                const unsupportedMessage = speechRecognitionSupportMessage()
+                if (unsupportedMessage) {
+                  showToast(unsupportedMessage, 'error')
+                  return
+                }
+
+                startListening()
+                showToast('Listening for voice notes…', 'info')
               }}
               className={[
                 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-medium transition',
-                voiceActive
+                voiceActive || isListening
                   ? 'border-rose-200/30 bg-rose-300/10 text-rose-100'
                   : 'border-white/10 bg-white/[0.045] text-slate-200 hover:bg-white/[0.08]',
               ].join(' ')}
             >
-              <Mic2 className="size-4" aria-hidden="true" />
-              Voice Notes
+              {isListening ? <MicOff className="size-4" aria-hidden="true" /> : <Mic2 className="size-4" aria-hidden="true" />}
+              {isListening ? 'Stop Voice' : 'Voice Notes'}
             </button>
           </div>
         </div>

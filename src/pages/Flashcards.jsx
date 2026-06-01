@@ -9,7 +9,7 @@ export default function Flashcards() {
   const [flippedCards, setFlippedCards] = useState({})
   const safeNotes = Array.isArray(notes) ? notes : []
   const latestNote = safeNotes[0]
-  const cards = latestNote?.sections.flashcards || []
+  const cards = latestNote?.sections?.flashcards || []
 
   function toggleCard(index) {
     setFlippedCards((current) => ({ ...current, [index]: !current[index] }))
@@ -25,10 +25,16 @@ export default function Flashcards() {
           <div>
             <p className="text-sm text-indigo-200">Active recall</p>
             <h1 className="mt-1 text-3xl font-semibold text-white">Flashcards</h1>
-            <p className="mt-2 text-sm text-slate-400">{latestNote?.title}</p>
+            <p className="mt-2 text-sm text-slate-400">{latestNote?.title || 'Generate notes to create flashcards.'}</p>
           </div>
         </div>
       </section>
+
+      {cards.length === 0 ? (
+        <section className="premium-card rounded-xl p-6 text-sm leading-6 text-slate-400">
+          No flashcards yet. Paste or upload readable notes on the dashboard, then generate study material.
+        </section>
+      ) : null}
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((card, index) => {
